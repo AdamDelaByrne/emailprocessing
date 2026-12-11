@@ -1,0 +1,123 @@
+# Ryan McCone - 40403535
+# Run with:
+#   docker run --rm --entrypoint promtool -v "$PWD:/w" -w /w prom/prometheus:v2.53.0 \
+#     test rules tests/monitoring/alerts_test.yml
+rule_files:
+  - ../../monitoring/alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # ---------------- ServiceDown ----------------
+  - interval: 1m
+    input_series:
+      - series: 'up{job="worker",instance="w1:9100"}'
+        values: '1 1 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: worker, instance: "w1:9100"}
+
+  # ---------------- NoEmailsIngested (counter flat for 4h+) ----------------
+  - interval: 10m
+    input_series:
+      - series: 'emails_ingested_total'
+        values: '5+0x40'
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: NoEmailsIngested
+        exp_alerts:
+          - exp_labels: {severity: warning}
+
+  - interval: 10m
+    input_series:
+      - series: 'emails_ingested_total'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: NoEmailsIngested
+        exp_alerts: []
+
+  # ---------------- EmailsMetricMissing (series does not exist at all) ----------------
+  - interval: 1m
+    input_series:
+      - series: 'up{job="x"}'
+        values: '1+0x30'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: EmailsMetricMissing
+        exp_alerts:
+          - exp_labels: {severity: warning}
+
+  - interval: 1m
+    input_series:
+      - series: 'emails_ingested_total'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: EmailsMetricMissing
+        exp_alerts: []
+
+  # ---------------- IngestorStalled (last good poll more than 10 min ago) ----------------
+  - interval: 1m
+    input_series:
+      - series: 'ingestor_last_successful_poll_timestamp_seconds'
+        values: '100+0x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: IngestorStalled
+        exp_alerts:
+          - exp_labels: {severity: critical}
+
+  - interval: 1m
+    input_series:
+      - series: 'ingestor_last_successful_poll_timestamp_seconds'
+        values: '0+60x60'          # value == time in seconds, i.e. polled just now
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: IngestorStalled
+        exp_alerts: []
+
+  # ---------------- DeadLetterQueueNotEmpty ----------------
+  - interval: 1m
+    input_series:
+      - series: 'dead_letter_queue_depth'
+        values: '0 0 3 3 3 3 3'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: DeadLetterQueueNotEmpty
+        exp_alerts:
+          - exp_labels: {severity: critical}
+
+  - interval: 1m
+    input_series:
+      - series: 'dead_letter_queue_depth'
+        values: '0 0 0 0 0 0 0'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: DeadLetterQueueNotEmpty
+        exp_alerts: []
+
+  # ---------------- GraphAuthFailing ----------------
+  - interval: 1m
+    input_series:
+      - series: 'graph_auth_failures_total'
+        values: '0 0 0 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: GraphAuthFailing
+        exp_alerts:
+          - exp_labels: {severity: critical}
+
+  - interval: 1m
+    input_series:
+      - series: 'graph_auth_failures_total'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: GraphAuthFailing
+        exp_alerts: []

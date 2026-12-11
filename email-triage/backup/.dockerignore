@@ -1,0 +1,9 @@
+#Ryan McCone - 40403535
+.env
+.env.*
+secrets/
+*.pem
+*.key
+.git
+__pycache__/
+.pytest_cache/

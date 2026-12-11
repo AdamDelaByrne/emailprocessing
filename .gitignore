@@ -1,0 +1,36 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Authentication tokens and caches
+token_cache*
+*.token
+msal_cache*
+*token_cache*.bin
+*token_cache*
+*msal_cache*
+
+# Testing
+.pytest_cache/
+.coverage
+
+# IDE files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Trained models (too large for git)
+models/

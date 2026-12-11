@@ -1,0 +1,37 @@
+{
+  "versions": {
+    "tailwindcss": "3.4.17",
+    "chart.js": "4.6.2",
+    "font-awesome": "6.4.0"
+  },
+  "routes": [
+    {
+      "prefix": "https://cdn.tailwindcss.com",
+      "file": "tailwindcss-3.4.17.js",
+      "content_type": "application/javascript"
+    },
+    {
+      "prefix": "https://cdn.jsdelivr.net/npm/chart.js",
+      "file": "chart.umd-4.6.2.min.js",
+      "content_type": "application/javascript"
+    },
+    {
+      "prefix": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/",
+      "dir": "font-awesome-6.4.0"
+    },
+    {
+      "prefix": "https://fonts.googleapis.com/css2",
+      "file": "google-fonts/inter.css",
+      "content_type": "text/css"
+    },
+    {
+      "prefix": "https://fonts.gstatic.com/",
+      "dir": "google-fonts/gstatic"
+    },
+    {
+      "prefix": "https://placehold.co/",
+      "file": "placeholder-avatar.svg",
+      "content_type": "image/svg+xml"
+    }
+  ]
+}

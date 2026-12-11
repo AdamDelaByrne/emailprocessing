@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Support Dashboard</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .nav-item.active { background-color: #e0e7ff; color: #4338ca; font-weight: 600; border-right: 4px solid #4338ca; }
+    </style>
+</head>
+<body class="bg-gray-50 h-screen flex overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col hidden md:flex">
+        <div class="h-16 flex items-center px-6 border-b border-gray-200">
+            <i class="fa-solid fa-graduation-cap text-indigo-600 text-2xl mr-3"></i>
+            <span class="text-lg font-bold text-gray-800">Support Hub</span>
+        </div>
+        <nav class="flex-1 py-4 space-y-1">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-chart-pie w-6"></i>
+                <span>Overview</span>
+            </button>
+            <button onclick="switchTab('students')" id="nav-students" class="nav-item w-full flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-users w-6"></i>
+                <span>Student Metrics</span>
+            </button>
+            <button onclick="switchTab('alerts')" id="nav-alerts" class="nav-item w-full flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-bell w-6"></i>
+                <span>Alerts & Emails</span>
+                <span class="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">5</span>
+            </button>
+        </nav>
+        <div class="p-4 border-t border-gray-200">
+            <div class="flex items-center">
+                <img src="https://placehold.co/40x40/4338ca/ffffff?text=SO" alt="Support Officer" class="w-10 h-10 rounded-full">
+                <div class="ml-3">
+                    <p class="text-sm font-medium text-gray-800">Jane Doe</p>
+                    <p class="text-xs text-gray-500">Support Officer</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Top Header (Mobile mainly, but provides context) -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 md:hidden">
+            <div class="flex items-center">
+                <i class="fa-solid fa-graduation-cap text-indigo-600 text-xl mr-2"></i>
+                <span class="font-bold text-gray-800">Support Hub</span>
+            </div>
+            <button class="text-gray-500 hover:text-gray-700">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </header>
+
+        <div class="p-6 md:p-8 max-w-7xl mx-auto w-full">
+
+            <!-- TAB 1: Dashboard Overview -->
+            <div id="tab-dashboard" class="tab-content active space-y-6">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+                    <p class="text-gray-500 mt-1">Snapshot of student wellbeing and academic risk across modules.</p>
+                </div>
+
+                <!-- KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Total Monitored</p>
+                                <h3 class="text-2xl font-bold text-gray-900 mt-1" id="kpi-total">1,550</h3>
+                            </div>
+                            <div class="p-2 bg-blue-50 rounded-lg"><i class="fa-solid fa-users text-blue-600"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">High Risk Students</p>
+                                <h3 class="text-2xl font-bold text-red-600 mt-1" id="kpi-high-risk">42</h3>
+                            </div>
+                            <div class="p-2 bg-red-50 rounded-lg"><i class="fa-solid fa-triangle-exclamation text-red-600"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Low/Medium Risk</p>
+                                <h3 class="text-2xl font-bold text-yellow-600 mt-1" id="kpi-med-risk">128</h3>
+                            </div>
+                            <div class="p-2 bg-yellow-50 rounded-lg"><i class="fa-solid fa-flag text-yellow-600"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">New AI Alerts</p>
+                                <h3 class="text-2xl font-bold text-indigo-600 mt-1" id="kpi-alerts">5</h3>
+                            </div>
+                            <div class="p-2 bg-indigo-50 rounded-lg"><i class="fa-solid fa-envelope-open-text text-indigo-600"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Risk Breakdown Chart -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Risk Bracket Breakdown</h2>
+                        <div class="relative h-64 w-full flex justify-center">
+                            <canvas id="riskChart"></canvas>
+                        </div>
+                    </div>
+                    <!-- Module Breakdown Chart -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Struggling Students by Module (Qsis)</h2>
+                        <div class="relative h-64 w-full">
+                            <canvas id="moduleChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Detailed Student Metrics -->
+            <div id="tab-students" class="tab-content space-y-6">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Student Metrics</h1>
+                        <p class="text-gray-500 mt-1">Detailed breakdown of attendance, assignment, and Canvas engagement.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" placeholder="Search ID or Name..." class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition">Filter</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Risk Level</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Module Focus</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attendance</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Missed Assign.</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Canvas Usage</th>
+                                    <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="student-table-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Alerts & Forwarded Emails -->
+            <div id="tab-alerts" class="tab-content space-y-6">
+                <div><!--1st row-->
+                    <h1 class="text-2xl font-bold text-gray-900">Intervention Inbox</h1>
+                    <p class="text-gray-500 mt-1">AI-flagged metrics alerts and automatically forwarded emails from course reps.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><!--2nd row-->
+                    <!-- System Alerts (AI Flagged) -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                        <div class="px-5 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                            <h2 class="text-lg font-semibold text-gray-800"><i class="fa-solid fa-robot text-indigo-500 mr-2"></i> AI Analytics Alerts</h2>
+                        </div>
+                        <div class="p-0 flex-1 overflow-y-auto" id="system-alerts-container">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Forwarded Emails -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                        <div class="px-5 py-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center">
+                            <h2 class="text-lg font-semibold text-gray-800"><i class="fa-solid fa-envelope text-indigo-500 mr-2"></i> Auto-Forwarded Emails</h2>
+                            <!--<span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded">GDPR Compliant</span>-->
+                        </div>
+                        <div class="p-0 flex-1 overflow-y-auto" id="forwarded-emails-container">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal Notification (Replaces window.alert) -->
+    <div id="action-modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 text-center transform transition-all">
+            <div id="modal-icon" class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-check text-green-600 text-xl"></i>
+            </div>
+            <h3 id="modal-title" class="text-lg font-bold text-gray-900 mb-2">Action Successful</h3>
+            <p id="modal-message" class="text-gray-500 text-sm mb-6">The student's status has been updated and an intervention log has been created.</p>
+            <button onclick="closeModal()" class="w-full bg-indigo-600 text-white rounded-lg py-2 font-medium hover:bg-indigo-700 transition">Close</button>
+        </div>
+    </div>
+
+    <!-- Stub Data & Application Logic -->
+    <script>
+        // --- 1. STUB DATA ---
+
+        // Mock Students with Detailed Metrics
+        const mockStudents = [
+            { id: "40019283", name: "Alice Walker", risk: "High", module: "CSC1020", attendance: 35, missed: 4, canvas: "Very Low" },
+            { id: "40192834", name: "David Chen", risk: "High", module: "CSC2040", attendance: 42, missed: 3, canvas: "Low" },
+            { id: "40283746", name: "Sarah Jenkins", risk: "High", module: "CSC1020", attendance: 50, missed: 2, canvas: "Low" },
+            { id: "40374829", name: "Mohammed Ali", risk: "Medium", module: "CSC3010", attendance: 68, missed: 1, canvas: "Medium" },
+            { id: "40485930", name: "Emma Thompson", risk: "Medium", module: "CSC2040", attendance: 75, missed: 1, canvas: "High" },
+            { id: "40596841", name: "Lucas Garcia", risk: "Low", module: "CSC1020", attendance: 92, missed: 0, canvas: "High" },
+            { id: "40687952", name: "Sophie Martin", risk: "Low", module: "CSC3010", attendance: 88, missed: 0, canvas: "Medium" }
+        ];
+
+        // Mock System Alerts (AI flagging bad metrics)
+        const mockAlerts = [
+            { id: 1, student: "Alice Walker", reason: "Attendance dropped by 40% over 2 weeks. 4 consecutive missed assignments.", date: "Today, 09:30 AM", urgent: true },
+            { id: 2, student: "David Chen", reason: "Canvas activity is 80% below module average. Irregular login patterns.", date: "Yesterday, 14:15 PM", urgent: true },
+            { id: 3, student: "Sarah Jenkins", reason: "Failed module prerequisite check. Low engagement detected.", date: "Yesterday, 10:00 AM", urgent: false }
+        ];
+
+        // Mock Forwarded Emails (AI classifying rep emails)
+        const mockEmails = [
+            { id: 101, student: "James O'Connor", rep: "Dr. Smith", subject: "Struggling with workload & personal issues", snippet: "Hi Dr. Smith, I am really falling behind. I've had some family issues and I don't know how I can pass...", category: "High Distress", date: "2 hrs ago" },
+            { id: 102, student: "Priya Patel", rep: "Prof. Jones", subject: "Request for extension - Medical", snippet: "I have been in the hospital for the last week and have missed the midterm submission. Attached is my...", category: "Medical/Absence", date: "5 hrs ago" }
+        ];
+
+        // Chart Data Stubs
+        const riskData = { High: 42, Medium: 65, Low: 63 }; 
+        const moduleData = { labels: ["CSC1020", "CSC2040", "CSC3010", "CSC1030", "CSC3050"], data: [18, 12, 5, 4, 3] }; // Struggling count per module
+
+        // --- 2. UI LOGIC ---
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            // Remove active states from nav
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            // Show selected content
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            // Highlight nav
+            document.getElementById(`nav-${tabId}`).classList.add('active');
+        }
+
+        // Custom Modal Logic (Replaces Alert)
+        function showModal(title, message, isSuccess = true) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+            
+            const icon = document.getElementById('modal-icon');
+            if(isSuccess) {
+                icon.className = "w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4 text-green-600";
+                icon.innerHTML = '<i class="fa-solid fa-check text-xl"></i>';
+            } else {
+                icon.className = "w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mx-auto mb-4 text-blue-600";
+                icon.innerHTML = '<i class="fa-solid fa-envelope text-xl"></i>';
+            }
+
+            document.getElementById('action-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('action-modal').classList.add('hidden');
+        }
+
+        // Render Student Table
+        function renderStudents() {
+            const tbody = document.getElementById('student-table-body');
+            tbody.innerHTML = '';
+
+            mockStudents.forEach(student => {
+                let riskBadge = '';
+                if (student.risk === 'High') riskBadge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">High Risk</span>';
+                else if (student.risk === 'Medium') riskBadge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Medium Risk</span>';
+                else riskBadge = '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Low Risk</span>';
+
+                let attendanceColor = student.attendance < 50 ? 'text-red-600 font-bold' : (student.attendance < 75 ? 'text-yellow-600' : 'text-green-600');
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs">
+                                ${student.name.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-medium text-gray-900">${student.name}</div>
+                                <div class="text-sm text-gray-500">${student.id}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">${riskBadge}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.module}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${attendanceColor}">${student.attendance}%</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${student.missed}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${student.canvas}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onclick="showModal('Intervention Initiated', 'An email draft has been opened to contact ${student.name} regarding their module engagement.', false)" class="text-indigo-600 hover:text-indigo-900 bg-indigo-50 px-3 py-1 rounded">Contact</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Render Alerts
+        function renderAlerts() {
+            const container = document.getElementById('system-alerts-container');
+            container.innerHTML = '';
+            
+            mockAlerts.forEach(alert => {
+                const dot = alert.urgent ? '<div class="w-2 h-2 rounded-full bg-red-500 mt-1.5 mr-3"></div>' : '<div class="w-2 h-2 rounded-full bg-yellow-400 mt-1.5 mr-3"></div>';
+                
+                const div = document.createElement('div');
+                div.className = "p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer group";
+                div.innerHTML = `
+                    <div class="flex items-start">
+                        ${dot}
+                        <div class="flex-1">
+                            <div class="flex justify-between items-baseline mb-1">
+                                <h4 class="text-sm font-bold text-gray-900">${alert.student}</h4>
+                                <span class="text-xs text-gray-500">${alert.date}</span>
+                            </div>
+                            <p class="text-sm text-gray-600">${alert.reason}</p>
+                            <div class="mt-2 hidden group-hover:block transition-all">
+                                <button onclick="showModal('Alert Dismissed', 'This alert for ${alert.student} has been marked as reviewed and removed from your queue.')" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded mr-2">Dismiss</button>
+                                <button onclick="switchTab('students')" class="text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-2 py-1 rounded">View Profile</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Render Forwarded Emails
+        function renderEmails() {
+            const container = document.getElementById('forwarded-emails-container');
+            container.innerHTML = '';
+
+            mockEmails.forEach(email => {
+                const div = document.createElement('div');
+                div.className = "p-4 border-b border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer";
+                div.innerHTML = `
+                    <div class="flex items-start">
+                        <div class="w-8 h-8 rounded bg-blue-100 flex justify-center items-center text-blue-600 mr-3 flex-shrink-0">
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-baseline mb-1">
+                                <h4 class="text-sm font-bold text-gray-900">${email.student} <span class="text-xs font-normal text-gray-500">via ${email.rep}</span></h4>
+                                <span class="text-xs text-gray-500">${email.date}</span>
+                            </div>
+                            <div class="text-xs font-semibold text-red-600 bg-red-50 inline-block px-2 py-0.5 rounded mb-1 border border-red-100">${email.category}</div>
+                            <p class="text-sm font-medium text-gray-800">${email.subject}</p>
+                            <p class="text-sm text-gray-500 truncate w-64 md:w-80">${email.snippet}</p>
+                            <div class="mt-3">
+                                <button onclick="showModal('Replying to thread', 'Drafting reply to ${email.student} and CCing ${email.rep}.', false)" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded shadow-sm">Reply directly</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Initialize Charts (Chart.js)
+        function initCharts() {
+            // Doughnut Chart: Risk Breakdown
+            const ctxRisk = document.getElementById('riskChart').getContext('2d');
+            new Chart(ctxRisk, {
+                type: 'doughnut',
+                data: {
+                    labels: ['High Risk', 'Medium Risk', 'Low Risk (Monitored) [probably remove]'],
+                    datasets: [{
+                        data: [riskData.High, riskData.Medium, riskData.Low],
+                        backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 20 } }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // Bar Chart: Module Breakdown
+            const ctxModule = document.getElementById('moduleChart').getContext('2d');
+            new Chart(ctxModule, {
+                type: 'bar',
+                data: {
+                    labels: moduleData.labels,
+                    datasets: [{
+                        label: 'Struggling Students',
+                        data: moduleData.data,
+                        backgroundColor: '#6366f1',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { borderDash: [2, 4], drawBorder: false } },
+                        x: { grid: { display: false, drawBorder: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        // Document Load
+        window.addEventListener('DOMContentLoaded', () => {
+            renderStudents();
+            renderAlerts();
+            renderEmails();
+            initCharts();
+        });
+
+    </script>
+</body>
+</html>

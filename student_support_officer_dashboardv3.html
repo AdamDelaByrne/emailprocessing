@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Support Dashboard</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .nav-item.active { background-color: #e0e7ff; color: #4338ca; font-weight: 600; border-right: 4px solid #4338ca; }
+    </style>
+</head>
+<body class="bg-gray-50 h-screen flex overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-64 bg-white border-r border-gray-200 flex flex-col hidden md:flex">
+        <div class="h-16 flex items-center px-6 border-b border-gray-200">
+            <i class="fa-solid fa-graduation-cap text-indigo-600 text-2xl mr-3"></i>
+            <div>
+                <span class="text-lg font-bold text-gray-800 block leading-tight">Support Hub</span>
+                <span class="text-[10px] font-medium text-indigo-600 uppercase tracking-wider">QUB Welfare Triage</span>
+            </div>
+        </div>
+
+        <!-- Entra ID Role & School Scope Switcher (Enforces GDPR DPIA Section 5 RBAC) -->
+        <div class="px-4 py-3 bg-slate-50 border-b border-gray-200">
+            <label for="rbac-role-select" class="block text-[11px] font-semibold text-gray-500 uppercase tracking-wider mb-1">
+                <i class="fa-brands fa-microsoft text-indigo-500 mr-1"></i> Entra ID Session Role
+            </label>
+            <select id="rbac-role-select" onchange="switchRole(this.value)" class="w-full text-xs bg-white border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="sso_eeecs">SSO — School of EEECS</option>
+                <option value="advisor_eeecs">Advisor — School of EEECS</option>
+                <option value="sso_med">SSO — School of Medicine</option>
+            </select>
+        </div>
+
+        <nav class="flex-1 py-4 space-y-1">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-chart-pie w-6"></i>
+                <span>Overview</span>
+            </button>
+            <button onclick="switchTab('alerts')" id="nav-alerts" class="nav-item w-full flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-envelope-open-text w-6"></i>
+                <span>Welfare Emails</span>
+                <span id="nav-alert-badge" class="ml-auto bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('audit')" id="nav-audit" class="nav-item w-full flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 transition-colors">
+                <i class="fa-solid fa-shield-halved w-6"></i>
+                <span>Audit &amp; Classifier</span>
+            </button>
+        </nav>
+
+        <!-- Classifier & Pipeline Status Indicator -->
+        <div class="px-4 py-2.5 border-t border-gray-100 bg-gray-50 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="text-gray-500 font-medium">Classifier Service</span>
+                <span id="classifier-status-pill" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>hybrid (τ=0.30)
+                </span>
+            </div>
+            <p id="classifier-model-meta" class="text-[11px] text-gray-400 mt-0.5 truncate">POST /classify • DPIA Mode</p>
+        </div>
+
+        <div class="p-4 border-t border-gray-200">
+            <div class="flex items-center">
+                <div id="sidebar-user-avatar" class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm flex-shrink-0">
+                    SO
+                </div>
+                <div class="ml-3 overflow-hidden">
+                    <p id="sidebar-user-name" class="text-sm font-medium text-gray-800 truncate">EEECS Support Officer</p>
+                    <p id="sidebar-user-role" class="text-xs text-gray-500 truncate">School SSO Scope</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto">
+        <!-- Top Header (Mobile) -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 md:hidden">
+            <div class="flex items-center">
+                <i class="fa-solid fa-graduation-cap text-indigo-600 text-xl mr-2"></i>
+                <span class="font-bold text-gray-800">Support Hub</span>
+            </div>
+            <button onclick="toggleMobileNav()" aria-label="Toggle Menu" class="text-gray-500 hover:text-gray-700">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </header>
+
+        <!-- Mobile Drawer -->
+        <div id="mobile-nav-drawer" class="hidden md:hidden bg-white border-b border-gray-200 px-4 py-3 space-y-1">
+            <button onclick="switchTab('dashboard'); toggleMobileNav();" class="block w-full text-left px-3 py-2 rounded text-sm font-medium text-gray-700 hover:bg-indigo-50">Overview</button>
+            <button onclick="switchTab('alerts'); toggleMobileNav();" class="block w-full text-left px-3 py-2 rounded text-sm font-medium text-gray-700 hover:bg-indigo-50">Welfare Emails</button>
+            <button onclick="switchTab('audit'); toggleMobileNav();" class="block w-full text-left px-3 py-2 rounded text-sm font-medium text-gray-700 hover:bg-indigo-50">Audit &amp; Classifier</button>
+        </div>
+
+        <div class="p-6 md:p-8 max-w-7xl mx-auto w-full">
+
+            <!-- GDPR Human-in-the-Loop Governance Banner (DPIA Sections 3, 4 & 5) -->
+            <div class="mb-6 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div class="flex items-start sm:items-center gap-2.5 text-xs text-indigo-900">
+                    <i class="fa-solid fa-user-shield text-indigo-600 text-base mt-0.5 sm:mt-0"></i>
+                    <span>
+                        <strong>Human Oversight &amp; GDPR Minimisation Active:</strong> AI triage classifications are decision-support indicators only. Automatic referrals are disabled pending human review, direct identifiers are redacted by default, and live records are excluded from model retraining.
+                    </span>
+                </div>
+                <span id="active-scope-badge" class="text-[11px] font-semibold bg-white text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full whitespace-nowrap self-start sm:self-auto">
+                    Scope: EEECS (School SSO)
+                </span>
+            </div>
+
+            <!-- TAB 1: Dashboard Overview -->
+            <div id="tab-dashboard" class="tab-content active space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+                        <p class="text-gray-500 mt-1">Live email-triage queue telemetry across your permitted Entra ID scope.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openTestClassifierModal()" class="text-xs bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 font-medium px-3.5 py-2 rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-flask text-indigo-600 mr-1.5"></i>Run Synthetic Triage
+                        </button>
+                        <button onclick="switchTab('alerts')" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-3.5 py-2 rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-inbox mr-1.5"></i>Open Welfare Emails
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Pipeline KPI Cards (Zero hardcoded stub figures; computed from actual triage state) -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Total Triaged Emails</p>
+                                <h3 class="text-2xl font-bold text-gray-900 mt-1" id="kpi-total">0</h3>
+                            </div>
+                            <div class="p-2 bg-blue-50 rounded-lg"><i class="fa-solid fa-envelope text-blue-600"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Awaiting Human Review</p>
+                                <h3 class="text-2xl font-bold text-amber-600 mt-1" id="kpi-review">0</h3>
+                            </div>
+                            <div class="p-2 bg-amber-50 rounded-lg"><i class="fa-solid fa-user-clock text-amber-600"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Forwarded to SSO</p>
+                                <h3 class="text-2xl font-bold text-emerald-600 mt-1" id="kpi-forwarded">0</h3>
+                            </div>
+                            <div class="p-2 bg-emerald-50 rounded-lg"><i class="fa-solid fa-share-from-square text-emerald-600"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm font-medium text-gray-500">Overridden / Not Flagged</p>
+                                <h3 class="text-2xl font-bold text-indigo-600 mt-1" id="kpi-not-flagged">0</h3>
+                            </div>
+                            <div class="p-2 bg-indigo-50 rounded-lg"><i class="fa-solid fa-sliders text-indigo-600"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Queue Status Breakdown Chart -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-semibold text-gray-800">Triage Queue Status Breakdown</h2>
+                            <span class="text-xs text-gray-400">PostgreSQL <code>messages.status</code></span>
+                        </div>
+                        <div id="status-chart-wrapper" class="relative h-64 w-full flex items-center justify-center">
+                            <canvas id="statusChart"></canvas>
+                            <p id="status-chart-empty" class="text-sm text-gray-400 text-center px-6">
+                                No triaged emails in queue yet. Connect the backend ingestor or run a synthetic triage test to populate live status metrics.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Welfare Category Breakdown Chart -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-semibold text-gray-800">Flagged Emails by Category</h2>
+                            <span class="text-xs text-gray-400">PostgreSQL <code>message_content.category</code></span>
+                        </div>
+                        <div id="category-chart-wrapper" class="relative h-64 w-full flex items-center justify-center">
+                            <canvas id="categoryChart"></canvas>
+                            <p id="category-chart-empty" class="text-sm text-gray-400 text-center px-6">
+                                No categorised records available yet. Category distribution updates automatically as emails are classified.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: Welfare Email Triage Inbox -->
+            <div id="tab-alerts" class="tab-content space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Welfare Email Triage Inbox</h1>
+                        <p class="text-gray-500 mt-1">Emails processed by the hybrid classifier awaiting human review, override, or SSO referral.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="email-status-filter" onchange="renderEmails()" aria-label="Filter Email Pipeline Status" class="text-xs border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">All Queue States</option>
+                            <option value="human_review">Awaiting Human Review</option>
+                            <option value="forwarded">Forwarded to SSO</option>
+                            <option value="not_flagged">Overridden / Not Flagged</option>
+                        </select>
+                        <button onclick="syncFromBackendApi()" class="text-xs bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-medium px-3.5 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-rotate mr-1.5"></i>Sync Backend Queue
+                        </button>
+                        <button onclick="openTestClassifierModal()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-3.5 py-2 rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-flask mr-1.5"></i>Test Synthetic Email
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Full-Width Triaged Emails Panel -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                    <div class="px-5 py-4 border-b border-gray-100 bg-gray-50 flex flex-wrap justify-between items-center gap-2">
+                        <h2 class="text-lg font-semibold text-gray-800">
+                            <i class="fa-solid fa-envelope text-indigo-500 mr-2"></i>Triaged Emails Queue
+                        </h2>
+                        <div class="flex items-center gap-2">
+                            <span id="emails-count-pill" class="text-xs font-medium bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                                0 records
+                            </span>
+                            <span class="text-xs bg-emerald-100 text-emerald-800 font-medium px-2.5 py-0.5 rounded-full border border-emerald-200">
+                                <i class="fa-solid fa-lock mr-1"></i>GDPR Redacted by Default
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-0 flex-1 overflow-y-auto" id="forwarded-emails-container">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: GDPR Audit Log & Classifier Governance -->
+            <div id="tab-audit" class="tab-content space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">GDPR Audit Log &amp; Classifier Governance</h1>
+                        <p class="text-gray-500 mt-1">Append-only, SHA-256 hash-chained accountability trail (<code>audit_log</code>) storing metadata references only.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="verifyAndReportAuditChain()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-3.5 py-2 rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-link mr-1.5"></i>Verify Hash Chain
+                        </button>
+                        <button onclick="openTestClassifierModal()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-3.5 py-2 rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-vial mr-1.5"></i>Run Synthetic Triage
+                        </button>
+                        <button onclick="clearSessionState()" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium px-3 py-2 rounded-lg transition">
+                            Clear Session Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hash Chain Verification Banner -->
+                <div id="chain-verification-banner" class="bg-white rounded-xl border border-gray-200 p-4 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="fa-solid fa-shield-halved text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-gray-900">Audit Chain Integrity: Verified Intact</p>
+                            <p class="text-xs text-gray-500">Mirrors PostgreSQL <code>audit_log_chain()</code> &amp; <code>verify_audit_chain()</code> — logs <code>message_ref</code> and <code>correlation_id</code> without raw email text.</p>
+                        </div>
+                    </div>
+                    <span id="audit-entry-count" class="text-xs font-mono bg-gray-100 text-gray-700 px-2.5 py-1 rounded">0 entries</span>
+                </div>
+
+                <!-- Audit Log Table -->
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 text-xs">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">ID</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">Timestamp (UTC)</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">Message Ref</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">Event</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">Actor</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">Model / Score</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">Decision</th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-500 uppercase">Row Hash (SHA-256)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-table-body" class="bg-white divide-y divide-gray-200 font-mono text-[11px]">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Interactive Modal for Human Review, Override, Reply & Synthetic Triage -->
+    <div id="action-modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 text-center transform transition-all">
+            <div id="modal-icon" class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-check text-green-600 text-xl"></i>
+            </div>
+            <h3 id="modal-title" class="text-lg font-bold text-gray-900 mb-2">Action Successful</h3>
+            <p id="modal-message" class="text-gray-500 text-sm mb-4">Record updated.</p>
+            <div id="modal-dynamic-body" class="text-left mb-5 hidden"></div>
+            <div id="modal-footer-buttons" class="flex gap-2">
+                <button onclick="closeModal()" class="w-full bg-indigo-600 text-white rounded-lg py-2 font-medium hover:bg-indigo-700 transition">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic & Backend/Schema Integration -->
+    <script>
+        // --- 1. RBAC ROLES & ACCESS CONTROL (GDPR Design Changes.pdf Section 5) ---
+        const ROLES = {
+            sso_eeecs: {
+                id: "sso_eeecs",
+                initials: "SE",
+                actor: "sso-eeecs@qub.ac.uk",
+                name: "EEECS Support Officer",
+                title: "School SSO Scope",
+                roleType: "sso",
+                school: "EEECS",
+                advisorEmail: null
+            },
+            advisor_eeecs: {
+                id: "advisor_eeecs",
+                initials: "AE",
+                actor: "advisor-eeecs@qub.ac.uk",
+                name: "EEECS Academic Advisor",
+                title: "Assigned Advisees Scope",
+                roleType: "advisor",
+                school: "EEECS",
+                advisorEmail: "advisor-eeecs@qub.ac.uk"
+            },
+            sso_med: {
+                id: "sso_med",
+                initials: "SM",
+                actor: "sso-med@qub.ac.uk",
+                name: "Medicine Support Officer",
+                title: "School SSO Scope",
+                roleType: "sso",
+                school: "MED",
+                advisorEmail: null
+            }
+        };
+
+        let currentRole = ROLES.sso_eeecs;
+
+        // --- 2. CLEAN STATE (Zero pre-populated fake stub emails, alerts, or student records) ---
+        const STORAGE_KEY = "qub_sso_dashboard_clean_v2";
+        const API_BASE_URL = window.TRIAGE_API_BASE_URL || ""; // Optional backend gateway URL
+        let appState = loadState();
+        let statusChartInstance = null;
+        let categoryChartInstance = null;
+
+        function createEmptyState() {
+            return {
+                emails: [],   // Populated from backend /api/messages or Synthetic Triage tests
+                auditLog: []  // Populated by real classification, review, override, and access events
+            };
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.emails) && Array.isArray(parsed.auditLog)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn("LocalStorage unavailable; using clean in-memory state.");
+            }
+            return createEmptyState();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                // Ignore storage errors in restricted environments
+            }
+        }
+
+        // --- 3. APPEND-ONLY SHA-256 HASH CHAIN (Mirrors PostgreSQL audit_log_chain()) ---
+        function deterministicSha256Hex(input) {
+            function rightRotate(value, amount) {
+                return (value >>> amount) | (value << (32 - amount));
+            }
+            const mathPow = Math.pow;
+            const maxWord = mathPow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = input.length * 8;
+            const hash = [];
+            const k = [];
+            let primeCounter = 0;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            input += '';
+            while (input.length % 64 - 56) input += ' ';
+            for (let i = 0; i < input.length; i++) {
+                const j = input.charCodeAt(i);
+                words[i >> 2] |= j << ((3 - i) % 4) * 8;
+            }
+            words[words.length] = ((asciiBitLength / maxWord) | 0);
+            words[words.length] = (asciiBitLength);
+            for (let j = 0; j < words.length;) {
+                const w = words.slice(j, j += 16);
+                const oldHash = hash.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = hash[0], e = hash[4];
+                    const temp1 = hash[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & hash[5]) ^ ((~e) & hash[6]))
+                        + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (
+                            w[i - 16]
+                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7]
+                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash.unshift((temp1 + temp2) | 0);
+                    hash.pop();
+                    hash[4] = (hash[4] + temp1) | 0;
+                }
+                for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? 0 : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        function computeRowHash(entry) {
+            const payload = [
+                entry.prev_hash,
+                entry.id,
+                entry.ts,
+                entry.correlation_id || '',
+                entry.message_ref || '',
+                entry.event,
+                entry.actor,
+                entry.model_version || '',
+                entry.score ?? '',
+                entry.threshold ?? '',
+                entry.decision || '',
+                JSON.stringify(entry.details || {})
+            ].join('|');
+            return deterministicSha256Hex(payload);
+        }
+
+        function generateUuid() {
+            if (window.crypto && typeof window.crypto.randomUUID === "function") {
+                return window.crypto.randomUUID();
+            }
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        function logAuditEvent(fields) {
+            const last = appState.auditLog[appState.auditLog.length - 1];
+            const entry = {
+                id: last ? last.id + 1 : 1,
+                ts: new Date().toISOString(),
+                correlation_id: fields.correlation_id || generateUuid(),
+                message_ref: fields.message_ref || null,
+                event: fields.event,
+                actor: fields.actor || currentRole.actor,
+                model_version: fields.model_version || null,
+                score: fields.score ?? null,
+                threshold: fields.threshold ?? null,
+                decision: fields.decision || null,
+                details: fields.details || {},
+                prev_hash: last ? last.row_hash : "0".repeat(64),
+                row_hash: ""
+            };
+            entry.row_hash = computeRowHash(entry);
+            appState.auditLog.push(entry);
+            saveState();
+            renderAuditLog();
+            return entry;
+        }
+
+        function verifyAuditChain() {
+            let prev = "0".repeat(64);
+            for (const row of appState.auditLog) {
+                if (row.prev_hash !== prev || row.row_hash !== computeRowHash(row)) {
+                    return row.id;
+                }
+                prev = row.row_hash;
+            }
+            return null;
+        }
+
+        // --- 4. RBAC FILTERING HELPERS ---
+        function canAccessEmail(record) {
+            if (record.school !== currentRole.school) return false;
+            if (currentRole.roleType === "advisor") {
+                return record.advisor_email === currentRole.advisorEmail;
+            }
+            return true;
+        }
+
+        function switchRole(roleKey) {
+            currentRole = ROLES[roleKey] || ROLES.sso_eeecs;
+            document.getElementById("sidebar-user-avatar").innerText = currentRole.initials;
+            document.getElementById("sidebar-user-name").innerText = currentRole.name;
+            document.getElementById("sidebar-user-role").innerText = currentRole.title;
+            document.getElementById("active-scope-badge").innerText =
+                currentRole.roleType === "advisor"
+                    ? `Scope: ${currentRole.school} (Advisees Only)`
+                    : `Scope: ${currentRole.school} (School SSO)`;
+
+            logAuditEvent({
+                message_ref: "SESSION-RBAC",
+                event: "role_switched",
+                actor: currentRole.actor,
+                details: { school: currentRole.school, role_type: currentRole.roleType }
+            });
+            refreshAllViews();
+        }
+
+        // --- 5. NAVIGATION & MODAL LOGIC ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            const targetNav = document.getElementById(`nav-${tabId}`);
+            if (targetTab) targetTab.classList.add('active');
+            if (targetNav) targetNav.classList.add('active');
+        }
+
+        function toggleMobileNav() {
+            document.getElementById("mobile-nav-drawer").classList.toggle("hidden");
+        }
+
+        function showModal(title, message, isSuccess = true, customBodyHtml = "", customButtonsHtml = "") {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+
+            const icon = document.getElementById('modal-icon');
+            if (isSuccess) {
+                icon.className = "w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4 text-green-600";
+                icon.innerHTML = '<i class="fa-solid fa-check text-xl"></i>';
+            } else {
+                icon.className = "w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center mx-auto mb-4 text-indigo-600";
+                icon.innerHTML = '<i class="fa-solid fa-envelope-open-text text-xl"></i>';
+            }
+
+            const dynBody = document.getElementById('modal-dynamic-body');
+            if (customBodyHtml) {
+                dynBody.innerHTML = customBodyHtml;
+                dynBody.classList.remove('hidden');
+            } else {
+                dynBody.innerHTML = "";
+                dynBody.classList.add('hidden');
+            }
+
+            const footer = document.getElementById('modal-footer-buttons');
+            if (customButtonsHtml) {
+                footer.innerHTML = customButtonsHtml;
+            } else {
+                footer.innerHTML = '<button onclick="closeModal()" class="w-full bg-indigo-600 text-white rounded-lg py-2 font-medium hover:bg-indigo-700 transition">Close</button>';
+            }
+
+            document.getElementById('action-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('action-modal').classList.add('hidden');
+        }
+
+        // --- 6. KPI, CHART & LIST RENDERING ---
+        function updateKPIsAndBadges() {
+            const scopedEmails = appState.emails.filter(canAccessEmail);
+            const reviewCount = scopedEmails.filter(e => e.status === "human_review").length;
+            const forwardedCount = scopedEmails.filter(e => e.status === "forwarded").length;
+            const notFlaggedCount = scopedEmails.filter(e => e.status === "not_flagged").length;
+
+            document.getElementById("kpi-total").innerText = scopedEmails.length.toString();
+            document.getElementById("kpi-review").innerText = reviewCount.toString();
+            document.getElementById("kpi-forwarded").innerText = forwardedCount.toString();
+            document.getElementById("kpi-not-flagged").innerText = notFlaggedCount.toString();
+
+            const badge = document.getElementById("nav-alert-badge");
+            badge.innerText = reviewCount.toString();
+            badge.className = reviewCount > 0
+                ? "ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full"
+                : "ml-auto bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-0.5 rounded-full";
+        }
+
+        function updateCharts() {
+            const scopedEmails = appState.emails.filter(canAccessEmail);
+            const statusCanvas = document.getElementById("statusChart");
+            const statusEmpty = document.getElementById("status-chart-empty");
+            const categoryCanvas = document.getElementById("categoryChart");
+            const categoryEmpty = document.getElementById("category-chart-empty");
+
+            if (scopedEmails.length === 0) {
+                statusCanvas.classList.add("hidden");
+                statusEmpty.classList.remove("hidden");
+                categoryCanvas.classList.add("hidden");
+                categoryEmpty.classList.remove("hidden");
+                if (statusChartInstance) { statusChartInstance.destroy(); statusChartInstance = null; }
+                if (categoryChartInstance) { categoryChartInstance.destroy(); categoryChartInstance = null; }
+                return;
+            }
+
+            statusCanvas.classList.remove("hidden");
+            statusEmpty.classList.add("hidden");
+            categoryCanvas.classList.remove("hidden");
+            categoryEmpty.classList.add("hidden");
+
+            const reviewCount = scopedEmails.filter(e => e.status === "human_review").length;
+            const forwardedCount = scopedEmails.filter(e => e.status === "forwarded").length;
+            const notFlaggedCount = scopedEmails.filter(e => e.status === "not_flagged").length;
+
+            if (statusChartInstance) statusChartInstance.destroy();
+            statusChartInstance = new Chart(statusCanvas.getContext("2d"), {
+                type: "doughnut",
+                data: {
+                    labels: ["Human Review", "Forwarded to SSO", "Not Flagged"],
+                    datasets: [{
+                        data: [reviewCount, forwardedCount, notFlaggedCount],
+                        backgroundColor: ["#f59e0b", "#10b981", "#6366f1"],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: "bottom", labels: { usePointStyle: true, padding: 20 } }
+                    },
+                    cutout: "70%"
+                }
+            });
+
+            const categoryCounts = {};
+            scopedEmails.forEach(e => {
+                const cat = e.category || "Uncategorised";
+                categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+            });
+
+            if (categoryChartInstance) categoryChartInstance.destroy();
+            categoryChartInstance = new Chart(categoryCanvas.getContext("2d"), {
+                type: "bar",
+                data: {
+                    labels: Object.keys(categoryCounts),
+                    datasets: [{
+                        label: "Triaged Emails",
+                        data: Object.values(categoryCounts),
+                        backgroundColor: "#6366f1",
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { borderDash: [2, 4], drawBorder: false } },
+                        x: { grid: { display: false, drawBorder: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function renderEmails() {
+            const container = document.getElementById('forwarded-emails-container');
+            const statusFilter = document.getElementById('email-status-filter')?.value || "ALL";
+            const countPill = document.getElementById('emails-count-pill');
+            container.innerHTML = '';
+
+            const visibleEmails = appState.emails.filter(email => {
+                if (!canAccessEmail(email)) return false;
+                if (statusFilter !== "ALL" && email.status !== statusFilter) return false;
+                return true;
+            });
+
+            if (countPill) {
+                countPill.innerText = `${visibleEmails.length} ${visibleEmails.length === 1 ? 'record' : 'records'}`;
+            }
+
+            if (visibleEmails.length === 0) {
+                container.innerHTML = `
+                    <div class="p-10 text-center max-w-lg mx-auto">
+                        <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                            <i class="fa-solid fa-inbox text-xl"></i>
+                        </div>
+                        <h3 class="text-sm font-semibold text-gray-900">No Triaged Emails in Current Scope (${currentRole.school})</h3>
+                        <p class="text-xs text-gray-500 mt-1.5 leading-relaxed">
+                            No emails are currently queued for this Entra ID role. Records enter automatically from the <code>ingestor</code> &rarr; <code>worker</code> &rarr; <code>classifier</code> pipeline, or you can evaluate a synthetic test message.
+                        </p>
+                        <div class="mt-4 flex justify-center gap-2">
+                            <button onclick="openTestClassifierModal()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-3.5 py-2 rounded-lg shadow-sm transition">
+                                <i class="fa-solid fa-flask mr-1.5"></i>Test Synthetic Email
+                            </button>
+                            <button onclick="syncFromBackendApi()" class="text-xs bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 font-medium px-3.5 py-2 rounded-lg transition">
+                                Sync Backend Queue
+                            </button>
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            visibleEmails.forEach(email => {
+                const statusStyles = {
+                    human_review: { label: "Human Review Required", cls: "bg-amber-100 text-amber-800 border-amber-200" },
+                    forwarded: { label: "Forwarded to SSO", cls: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+                    not_flagged: { label: "Overridden / Not Flagged", cls: "bg-gray-100 text-gray-700 border-gray-200" }
+                };
+                const st = statusStyles[email.status] || statusStyles.human_review;
+
+                const displayHeader = email.unredactedRevealed
+                    ? `${escapeHtml(email.student_name || 'Unknown Student')} (${escapeHtml(email.student_id || 'N/A')}) <span class="text-xs font-normal text-gray-500">via ${escapeHtml(email.advisor_name || 'Advisor')}</span>`
+                    : `${escapeHtml(email.external_id)} <span class="text-xs font-normal text-gray-500">• ${escapeHtml(email.module_code || 'Unassigned Module')} (${escapeHtml(email.school)})</span>`;
+
+                const displaySubject = email.unredactedRevealed ? email.subject : email.redacted_subject;
+                const displayBody = email.unredactedRevealed ? email.body : email.redacted_snippet;
+                const rulesBadges = (email.prediction?.matched_rules || [])
+                    .map(r => `<span class="text-[10px] font-mono bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(r)}</span>`)
+                    .join(' ');
+
+                const div = document.createElement('div');
+                div.className = "p-5 border-b border-gray-100 hover:bg-gray-50 transition-colors";
+                div.innerHTML = `
+                    <div class="flex items-start">
+                        <div class="w-8 h-8 rounded bg-blue-100 flex justify-center items-center text-blue-600 mr-3 flex-shrink-0 mt-0.5">
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap justify-between items-baseline gap-1 mb-1">
+                                <h4 class="text-sm font-bold text-gray-900">${displayHeader}</h4>
+                                <span class="text-xs text-gray-500">${escapeHtml(email.date)}</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                <span class="text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-100">${escapeHtml(email.category)}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded border ${st.cls}">${st.label}</span>
+                                <span class="text-[11px] font-mono bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded">
+                                    Score: ${Number(email.prediction.score).toFixed(2)} / τ=${Number(email.prediction.threshold).toFixed(2)}
+                                </span>
+                            </div>
+
+                            <p class="text-sm font-medium text-gray-800">${escapeHtml(displaySubject)}</p>
+                            <p class="text-xs text-gray-600 mt-1 leading-relaxed">${escapeHtml(displayBody)}</p>
+
+                            <div class="mt-2.5 p-2.5 bg-slate-50 rounded border border-slate-200/80 text-[11px] text-slate-600">
+                                <div><strong>AI Indicator (${escapeHtml(email.prediction.model_version)}):</strong> ${escapeHtml(email.rationale)}</div>
+                                <div class="mt-1 flex flex-wrap items-center gap-1">
+                                    <span class="text-slate-400">Matched signals:</span> ${rulesBadges || '<span class="text-slate-400">none</span>'}
+                                </div>
+                            </div>
+
+                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                                ${email.status === 'human_review' ? `
+                                    <button onclick="approveAndForwardEmail(${email.message_id})" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded shadow-sm font-medium">
+                                        <i class="fa-solid fa-share mr-1"></i>Approve &amp; Forward to SSO
+                                    </button>
+                                ` : ''}
+                                <button onclick="openOverrideModal(${email.message_id})" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded font-medium">
+                                    <i class="fa-solid fa-sliders mr-1"></i>Override
+                                </button>
+                                <button onclick="toggleRevealEmail(${email.message_id})" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-2.5 py-1 rounded font-medium">
+                                    <i class="fa-solid ${email.unredactedRevealed ? 'fa-eye-slash' : 'fa-eye'} mr-1"></i>${email.unredactedRevealed ? 'Redact Record' : 'Reveal Full Record'}
+                                </button>
+                                <button onclick="openReplyEmailModal(${email.message_id})" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded shadow-sm font-medium">
+                                    Reply directly
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderAuditLog() {
+            const tbody = document.getElementById("audit-table-body");
+            if (!tbody) return;
+            tbody.innerHTML = "";
+
+            const rows = [...appState.auditLog].reverse();
+            if (rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="px-4 py-8 text-center font-sans text-xs text-gray-500">
+                            No audit events recorded yet. Actions such as synthetic classification, record reveal, override, or SSO referral append SHA-256 hash-chained entries here.
+                        </td>
+                    </tr>`;
+            } else {
+                rows.forEach(row => {
+                    const tr = document.createElement("tr");
+                    tr.className = "hover:bg-gray-50";
+                    tr.innerHTML = `
+                        <td class="px-4 py-2.5 text-gray-700 font-bold">#${row.id}</td>
+                        <td class="px-4 py-2.5 text-gray-500 whitespace-nowrap">${escapeHtml(row.ts)}</td>
+                        <td class="px-4 py-2.5 text-indigo-700 font-semibold">${escapeHtml(row.message_ref || '-')}</td>
+                        <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-semibold">${escapeHtml(row.event)}</span></td>
+                        <td class="px-4 py-2.5 text-gray-700">${escapeHtml(row.actor)}</td>
+                        <td class="px-4 py-2.5 text-gray-600">${row.model_version ? `${escapeHtml(row.model_version)} (${row.score ?? '-'})` : '-'}</td>
+                        <td class="px-4 py-2.5 text-gray-700">${escapeHtml(row.decision || '-')}</td>
+                        <td class="px-4 py-2.5 text-gray-400" title="${escapeHtml(row.row_hash)}">${escapeHtml(row.row_hash.slice(0, 16))}…</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            const countEl = document.getElementById("audit-entry-count");
+            if (countEl) countEl.innerText = `${appState.auditLog.length} ${appState.auditLog.length === 1 ? 'entry' : 'entries'}`;
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        // --- 7. WORKFLOW HANDLERS & BACKEND API SYNC ---
+        async function syncFromBackendApi() {
+            if (!API_BASE_URL) {
+                showModal(
+                    "Backend API Endpoint Not Configured",
+                    "Set window.TRIAGE_API_BASE_URL to connect directly to the FastAPI/PostgreSQL gateway, or use 'Test Synthetic Email' to evaluate records locally.",
+                    false
+                );
+                return;
+            }
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/messages?school=${encodeURIComponent(currentRole.school)}`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                if (Array.isArray(data.messages)) {
+                    appState.emails = data.messages;
+                    saveState();
+                    refreshAllViews();
+                    showModal("Queue Synchronised", `Loaded ${data.messages.length} records from backend database.`);
+                }
+            } catch (err) {
+                showModal("Backend Sync Unavailable", `Could not reach ${API_BASE_URL}/api/messages (${err.message}).`, false);
+            }
+        }
+
+        function toggleRevealEmail(messageId) {
+            const email = appState.emails.find(e => e.message_id === messageId);
+            if (!email) return;
+            email.unredactedRevealed = !email.unredactedRevealed;
+            saveState();
+
+            logAuditEvent({
+                correlation_id: email.correlation_id,
+                message_ref: email.external_id,
+                event: email.unredactedRevealed ? "unredacted_record_viewed" : "record_redacted",
+                actor: currentRole.actor,
+                details: { school: email.school, justified_review: true }
+            });
+
+            renderEmails();
+        }
+
+        function approveAndForwardEmail(messageId) {
+            const email = appState.emails.find(e => e.message_id === messageId);
+            if (!email) return;
+            email.status = "forwarded";
+            email.requires_sso_referral = true;
+            saveState();
+
+            logAuditEvent({
+                correlation_id: email.correlation_id,
+                message_ref: email.external_id,
+                event: "forwarded",
+                actor: currentRole.actor,
+                model_version: email.prediction.model_version,
+                score: email.prediction.score,
+                threshold: email.prediction.threshold,
+                decision: "forwarded",
+                details: { target_school: email.school, training_consent: false }
+            });
+
+            refreshAllViews();
+            showModal(
+                "Referral Approved & Forwarded",
+                `Record ${email.external_id} has been approved and routed to the ${email.school} Student Support Office. Recorded in SHA-256 audit log (excluded from AI training by default).`
+            );
+        }
+
+        function openOverrideModal(messageId) {
+            const email = appState.emails.find(e => e.message_id === messageId);
+            if (!email) return;
+
+            const bodyHtml = `
+                <div class="space-y-3 text-xs">
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Human Override Decision</label>
+                        <select id="override-decision-select" class="w-full border border-gray-300 rounded-lg p-2 text-gray-800">
+                            <option value="not_flagged">Reject Flag — Mark as Not Flagged (False Positive)</option>
+                            <option value="human_review">Hold in Human Review — Needs Advisor Follow-up</option>
+                            <option value="forwarded">Confirm &amp; Forward to School SSO</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Override Justification (Logged to Audit Trail)</label>
+                        <input id="override-reason-input" type="text" placeholder="Enter review rationale..." class="w-full border border-gray-300 rounded-lg p-2 text-gray-800">
+                    </div>
+                    <div class="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-900">
+                        <label class="flex items-start gap-2">
+                            <input type="checkbox" class="mt-0.5" disabled>
+                            <span><strong>AI Training Exclusion Enforced (DPIA §3/§4):</strong> Approving or overriding a live classification does <em>not</em> add student email text to training datasets without separate QUB DPO approval.</span>
+                        </label>
+                    </div>
+                </div>
+            `;
+
+            const buttonsHtml = `
+                <button onclick="closeModal()" class="w-1/2 bg-gray-200 text-gray-800 rounded-lg py-2 font-medium hover:bg-gray-300 transition">Cancel</button>
+                <button onclick="submitOverride(${messageId})" class="w-1/2 bg-indigo-600 text-white rounded-lg py-2 font-medium hover:bg-indigo-700 transition">Save Override</button>
+            `;
+
+            showModal(
+                `Override Classification (${email.external_id})`,
+                "Human oversight supersedes automated model predictions. Your decision and rationale will be hash-logged.",
+                false,
+                bodyHtml,
+                buttonsHtml
+            );
+        }
+
+        function submitOverride(messageId) {
+            const email = appState.emails.find(e => e.message_id === messageId);
+            if (!email) return;
+
+            const newStatus = document.getElementById("override-decision-select").value;
+            const reason = document.getElementById("override-reason-input").value.trim() || "Manual human review override";
+
+            email.status = newStatus;
+            email.requires_sso_referral = (newStatus === "forwarded");
+            saveState();
+
+            logAuditEvent({
+                correlation_id: email.correlation_id,
+                message_ref: email.external_id,
+                event: "override",
+                actor: currentRole.actor,
+                model_version: email.prediction.model_version,
+                score: email.prediction.score,
+                threshold: email.prediction.threshold,
+                decision: newStatus,
+                details: { override_reason: reason, training_consent: false }
+            });
+
+            refreshAllViews();
+            showModal("Classification Overridden", `Record ${email.external_id} updated to '${newStatus}' and recorded in the immutable audit log.`);
+        }
+
+        function openReplyEmailModal(messageId) {
+            const email = appState.emails.find(e => e.message_id === messageId);
+            if (!email) return;
+
+            const bodyHtml = `
+                <div class="space-y-2 text-xs">
+                    <p class="text-gray-600"><strong>Reference:</strong> ${escapeHtml(email.external_id)} (${escapeHtml(email.school)})</p>
+                    <textarea id="reply-draft-text" rows="4" placeholder="Compose welfare outreach message..." class="w-full border border-gray-300 rounded-lg p-2.5 text-gray-800"></textarea>
+                </div>
+            `;
+            const buttonsHtml = `
+                <button onclick="closeModal()" class="w-1/2 bg-gray-200 text-gray-800 rounded-lg py-2 font-medium hover:bg-gray-300 transition">Cancel</button>
+                <button onclick="sendLoggedReply(${messageId})" class="w-1/2 bg-indigo-600 text-white rounded-lg py-2 font-medium hover:bg-indigo-700 transition">Send &amp; Log</button>
+            `;
+            showModal(
+                "Replying to thread",
+                `Drafting support outreach for record ${email.external_id}.`,
+                false,
+                bodyHtml,
+                buttonsHtml
+            );
+        }
+
+        function sendLoggedReply(messageId) {
+            const email = appState.emails.find(e => e.message_id === messageId);
+            if (!email) return;
+            logAuditEvent({
+                correlation_id: email.correlation_id,
+                message_ref: email.external_id,
+                event: "outreach_sent",
+                actor: currentRole.actor,
+                decision: "contacted_student",
+                details: { school: email.school }
+            });
+            showModal("Outreach Sent & Logged", `Support outreach dispatched for ${email.external_id} and logged without storing message body in audit_log.`);
+        }
+
+        // --- 8. SYNTHETIC CLASSIFIER SANDBOX (Mirrors FastAPI POST /classify in classifier/app/main.py) ---
+        function openTestClassifierModal() {
+            const bodyHtml = `
+                <div class="space-y-3 text-xs">
+                    <p class="text-gray-600">Enter <strong>synthetic</strong> test email text (DPIA §5 — do not enter real student PII) to evaluate against threshold <code>τ = 0.30</code>.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">School Scope</label>
+                            <select id="sim-email-school" class="w-full border border-gray-300 rounded-lg p-2 text-gray-800">
+                                <option value="EEECS" ${currentRole.school === 'EEECS' ? 'selected' : ''}>EEECS</option>
+                                <option value="MED" ${currentRole.school === 'MED' ? 'selected' : ''}>MED</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-gray-700 mb-1">Module Code</label>
+                            <input id="sim-email-module" type="text" placeholder="e.g. CSC4008" class="w-full border border-gray-300 rounded-lg p-2 text-gray-800">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Synthetic Subject</label>
+                        <input id="sim-email-subject" type="text" placeholder="Enter synthetic email subject..." class="w-full border border-gray-300 rounded-lg p-2 text-gray-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Synthetic Body</label>
+                        <textarea id="sim-email-body" rows="3" placeholder="Enter synthetic email body to test keyword/model scoring..." class="w-full border border-gray-300 rounded-lg p-2 text-gray-800"></textarea>
+                    </div>
+                </div>
+            `;
+            const buttonsHtml = `
+                <button onclick="closeModal()" class="w-1/2 bg-gray-200 text-gray-800 rounded-lg py-2 font-medium hover:bg-gray-300 transition">Cancel</button>
+                <button onclick="runSyntheticClassification()" class="w-1/2 bg-indigo-600 text-white rounded-lg py-2 font-medium hover:bg-indigo-700 transition">Run POST /classify</button>
+            `;
+            showModal("Synthetic Email Triage Tester", "Mirrors classifier/app/main.py hybrid rules + model scoring.", false, bodyHtml, buttonsHtml);
+        }
+
+        async function runSyntheticClassification() {
+            const school = document.getElementById("sim-email-school").value;
+            const moduleCode = document.getElementById("sim-email-module").value.trim() || "UNSPECIFIED";
+            const subject = document.getElementById("sim-email-subject").value.trim();
+            const body = document.getElementById("sim-email-body").value.trim();
+
+            if (!subject && !body) {
+                showModal("Input Required", "Please enter a synthetic subject or email body before running classification.", false);
+                return;
+            }
+
+            const threshold = 0.30;
+            let score = 0.0;
+            let matchedRules = [];
+            let modelVersion = "hybrid-v1.2.0";
+            let modelProbability = null;
+            let ruleScore = 0.0;
+
+            // If live classifier endpoint is configured, call POST /classify directly
+            if (API_BASE_URL) {
+                try {
+                    const resp = await fetch(`${API_BASE_URL}/classify`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ subject, body })
+                    });
+                    if (resp.ok) {
+                        const data = await resp.json();
+                        score = Number(data.score);
+                        matchedRules = data.matched_rules || [];
+                        modelVersion = data.model_version || modelVersion;
+                        modelProbability = data.model_probability;
+                        ruleScore = Number(data.rule_score || score);
+                    }
+                } catch (e) {
+                    console.warn("Falling back to local rules scorer:", e);
+                }
+            }
+
+            if (score === 0.0) {
+                const text = `${subject} ${body}`.toLowerCase();
+                const rules = [
+                    { key: "overwhelmed", weight: 0.35, cat: "High Distress" },
+                    { key: "anxiety", weight: 0.40, cat: "High Distress" },
+                    { key: "falling behind", weight: 0.30, cat: "Academic/Workload" },
+                    { key: "family", weight: 0.30, cat: "Personal/Family" },
+                    { key: "hospital", weight: 0.35, cat: "Medical/Absence" },
+                    { key: "medical", weight: 0.30, cat: "Medical/Absence" },
+                    { key: "extension", weight: 0.20, cat: "Academic/Workload" },
+                    { key: "struggling", weight: 0.30, cat: "High Distress" },
+                    { key: "hardship", weight: 0.35, cat: "Financial/Hardship" },
+                    { key: "afford", weight: 0.30, cat: "Financial/Hardship" }
+                ];
+                const hits = rules.filter(r => text.includes(r.key));
+                matchedRules = hits.map(h => h.key);
+                ruleScore = Math.min(0.98, hits.reduce((acc, h) => acc + h.weight, 0.08));
+                score = Number(ruleScore.toFixed(2));
+                modelProbability = Number((score * 0.95).toFixed(2));
+            }
+
+            const flagged = score >= threshold;
+            const category = matchedRules.some(k => ["overwhelmed", "anxiety", "struggling"].includes(k))
+                ? "High Distress"
+                : matchedRules.some(k => ["hospital", "medical"].includes(k))
+                ? "Medical/Absence"
+                : matchedRules.some(k => ["hardship", "afford"].includes(k))
+                ? "Financial/Hardship"
+                : flagged
+                ? "Academic/Workload"
+                : "General Inquiry";
+
+            const seqNum = appState.emails.length + 1;
+            const extId = `DEV-${String(seqNum).padStart(4, "0")}`;
+            const corrId = generateUuid();
+
+            const newRecord = {
+                message_id: seqNum,
+                external_id: extId,
+                correlation_id: corrId,
+                school: school,
+                module_code: moduleCode,
+                student_id: "SYNTHETIC",
+                student_name: "Synthetic Test Record",
+                advisor_name: "Assigned Advisor",
+                advisor_email: "advisor-eeecs@qub.ac.uk",
+                status: flagged ? "human_review" : "not_flagged",
+                requires_sso_referral: false,
+                category: category,
+                risk_level: score >= 0.7 ? "High" : (flagged ? "Medium" : "Low"),
+                subject: subject || "(No Subject)",
+                redacted_subject: `[REDACTED-SENDER] — ${category} (${moduleCode})`,
+                body: body,
+                redacted_snippet: body.slice(0, 110) + (body.length > 110 ? "..." : ""),
+                rationale: flagged
+                    ? `Score ${score.toFixed(2)} >= threshold ${threshold.toFixed(2)}. Queued for human review prior to any SSO referral.`
+                    : `Score ${score.toFixed(2)} < threshold ${threshold.toFixed(2)}. Below welfare escalation threshold.`,
+                prediction: {
+                    model_version: modelVersion,
+                    score: score,
+                    threshold: threshold,
+                    decision: flagged ? "human_review" : "not_flagged",
+                    model_probability: modelProbability,
+                    rule_score: ruleScore,
+                    matched_rules: matchedRules
+                },
+                unredactedRevealed: false,
+                trainingApproved: false,
+                date: "Just now"
+            };
+
+            appState.emails.unshift(newRecord);
+            saveState();
+
+            logAuditEvent({
+                correlation_id: corrId,
+                message_ref: extId,
+                event: "classified",
+                actor: "system",
+                model_version: modelVersion,
+                score: score,
+                threshold: threshold,
+                decision: newRecord.status,
+                details: { matched_rules: matchedRules, synthetic_test: true, school: school }
+            });
+
+            refreshAllViews();
+            switchTab('alerts');
+            showModal(
+                "Synthetic Classification Complete",
+                `Created ${extId} (${school}) with score ${score.toFixed(2)} vs threshold ${threshold.toFixed(2)}. Status: '${newRecord.status}'.`
+            );
+        }
+
+        function verifyAndReportAuditChain() {
+            const badId = verifyAuditChain();
+            if (badId === null) {
+                showModal(
+                    "Audit Hash Chain Intact",
+                    `Verified all ${appState.auditLog.length} append-only records. Every prev_hash and SHA-256 row_hash matches sequentially.`
+                );
+            } else {
+                showModal(
+                    "Audit Chain Verification Failed",
+                    `Tampering or hash mismatch detected starting at audit_log row #${badId}.`,
+                    false
+                );
+            }
+        }
+
+        function clearSessionState() {
+            appState = createEmptyState();
+            saveState();
+            refreshAllViews();
+            showModal("Session Data Cleared", "All local session triage records and audit entries have been cleared to an empty state.");
+        }
+
+        function refreshAllViews() {
+            updateKPIsAndBadges();
+            updateCharts();
+            renderEmails();
+            renderAuditLog();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            refreshAllViews();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Ryan McCone - 40403535
+models/
+data/
+tests/
+scripts/
+**/__pycache__/
+.pytest_cache/

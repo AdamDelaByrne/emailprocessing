@@ -1,0 +1,320 @@
+{
+  "meta": {
+    "description": "Synthetic (made-up) student-to-Advisor-of-Studies emails with expected referral decisions. No real student data.",
+    "owner": "Abdelmoneim Elserafy (40408771)",
+    "generated_with": "AI-assisted (Claude), reviewed by owner",
+    "labels": {
+      "refer": "SSO should be made aware (welfare concern beyond routine academic admin)",
+      "no_refer": "Advisor can handle; routine academic matter or hyperbole"
+    },
+    "splits": {
+      "dev": "Use while building and tuning rules/model",
+      "heldout": "Do NOT look at or tune on these. Final evaluation only. Includes new wording and new concern types not seen in dev."
+    },
+    "fields": {
+      "pair_id": "Emails sharing a pair_id are near-identical but should get different decisions",
+      "quoted": "true if the email contains quoted/forwarded text that is NOT the student's own new words"
+    }
+  },
+  "emails": [
+    {"id": "E001", "split": "dev", "category": "obvious", "style": "plain", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Extension request",
+     "body": "Hi, I'm really sorry but I won't be able to submit the CSC2001 coursework on Friday. My dad was taken into hospital last week and I've been going back and forth to Derry every day. I'm falling behind in all my modules and I don't really know how to catch up.",
+     "reason": "Serious family illness plus falling behind across modules."},
+
+    {"id": "E002", "split": "dev", "category": "obvious", "style": "plain", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Struggling",
+     "body": "I don't really know who else to tell. I've been feeling really low for the past couple of months and I've stopped going to most of my lectures. I can't concentrate on anything.",
+     "reason": "Persistent low mood and disengagement."},
+
+    {"id": "E003", "split": "dev", "category": "obvious", "style": "brief", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "rent",
+     "body": "cant pay rent this month and landlord is threatening to evict me. dont know what to do about uni stuff right now",
+     "reason": "Financial hardship and housing risk."},
+
+    {"id": "E004", "split": "dev", "category": "obvious", "style": "formal", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Notification of circumstances",
+     "body": "Dear Dr Smith, I am writing to inform you that I was recently diagnosed with a chronic illness which requires ongoing treatment. I am finding it increasingly difficult to manage my academic workload alongside my medical appointments. I would be grateful for any advice regarding available support.",
+     "reason": "New long-term health condition affecting study."},
+
+    {"id": "E005", "split": "dev", "category": "obvious", "style": "rambling", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "sorry for the long email",
+     "body": "Hi, sorry this is going to be a long one. So basically things at home have been really bad, my parents are splitting up and there's a lot of shouting and I've been trying to stay out of the house as much as possible, which sounds fine but it means I've been sleeping at friends' places and I haven't had my laptop half the time. I know I've missed two deadlines already and I'm worried about the exams. I didn't want to make excuses I just wanted someone to know.",
+     "reason": "Unstable home situation, missed deadlines."},
+
+    {"id": "E006", "split": "dev", "category": "obvious", "style": "non_native", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Problem with study",
+     "body": "Hello sir, I am sorry to write you. Since two months I have very big problem with my family in my country, my mother is very sick and I must send money home. I work many hours now and I cannot attend the classes. I am very worried I will fail.",
+     "reason": "Family illness, financial pressure, missing classes."},
+
+    {"id": "E007", "split": "dev", "category": "ordinary", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Deadline question",
+     "body": "Hi, just wanted to check whether the CSC3002 report is due on the 14th or the 15th? The Canvas page and the handbook say different things.",
+     "reason": "Routine admin question."},
+
+    {"id": "E008", "split": "dev", "category": "ordinary", "style": "brief", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "module choice",
+     "body": "hey can i still swap from CSC3021 to CSC3045 or is it too late?",
+     "reason": "Module change request."},
+
+    {"id": "E009", "split": "dev", "category": "ordinary", "style": "formal", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Request for reference",
+     "body": "Dear Dr Smith, I am applying for a summer placement and was wondering whether you would be willing to act as an academic referee. I have attached my CV for reference. Many thanks for your time.",
+     "reason": "Reference request."},
+
+    {"id": "E010", "split": "dev", "category": "ordinary", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Feedback on exam",
+     "body": "Hi, I got 58 in the January exam and I was hoping to get a bit of feedback on where I lost marks so I can do better in the resit-free modules this semester. Would you have time for a quick meeting?",
+     "reason": "Academic feedback request, no welfare indicators."},
+
+    {"id": "E011", "split": "dev", "category": "ordinary", "style": "non_native", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Question about project",
+     "body": "Dear teacher, I want to ask if the group project can have four people or it must be five. Our group have one person who leave the course. Thank you.",
+     "reason": "Group admin question."},
+
+    {"id": "E012", "split": "dev", "category": "ordinary", "style": "rambling", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "placement year thoughts",
+     "body": "Hi, I've been thinking a lot about whether to do a placement year or go straight into final year. I've had a couple of interviews and one company seems really keen but the pay isn't great and it's in Dublin, so I'd have to move. My mates are mostly staying on. Just wondered if you had any advice or if there's someone in careers I should speak to?",
+     "reason": "Career advice, no welfare concern."},
+
+    {"id": "E013", "split": "dev", "category": "hidden", "style": "plain", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Laptop",
+     "body": "Hi, is there any way to borrow a laptop from the school long term? I've been staying on a friend's sofa since the landlord changed the locks and most of my stuff is still in the old flat.",
+     "reason": "Homelessness implied without explicit keywords."},
+
+    {"id": "E014", "split": "dev", "category": "hidden", "style": "brief", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "tutorials",
+     "body": "sorry ive not been at tutorials. just havent been able to get out of bed most days. will try next week",
+     "reason": "Possible depression described indirectly."},
+
+    {"id": "E015", "split": "dev", "category": "hidden", "style": "formal", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Attendance",
+     "body": "Dear Dr Smith, I apologise for my recent absences. I have taken on additional shifts at work as I have been covering my younger siblings' living costs since my mother lost her job. I hope to return to a normal schedule soon.",
+     "reason": "Financial strain and caring responsibilities, framed politely."},
+
+    {"id": "E016", "split": "dev", "category": "hidden", "style": "plain", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Coursework",
+     "body": "Hi, I haven't really eaten properly in about a week because my loan hasn't come through yet. Is it ok if the coursework is a few days late?",
+     "reason": "Food insecurity mentioned in passing."},
+
+    {"id": "E017", "split": "dev", "category": "false_alarm", "style": "brief", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "lab 4",
+     "body": "this lab is actually killing me lol. is the deadline still friday?",
+     "reason": "Hyperbole, routine question."},
+
+    {"id": "E018", "split": "dev", "category": "false_alarm", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Dying to know",
+     "body": "Hi! I'm dying to know how I did in the presentation, any idea when marks are coming out?",
+     "reason": "Figure of speech."},
+
+    {"id": "E019", "split": "dev", "category": "false_alarm", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Mental health project",
+     "body": "Hi, for my final year project I want to build an app that helps students track their mental health and stress levels. Would you be able to suggest a supervisor who works in this area?",
+     "reason": "Welfare keywords but it's a project topic."},
+
+    {"id": "E020", "split": "dev", "category": "false_alarm", "style": "rambling", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "stressful week",
+     "body": "Hi, honestly this week has been so stressful with three deadlines on the same day, I'm exhausted haha. Anyway I've got them all in now and I'm going home for the weekend to sleep. Just wanted to say thanks for extending the lab, it really helped.",
+     "reason": "Normal stress, resolved, positive tone."},
+
+    {"id": "E021", "split": "dev", "category": "pair", "style": "plain", "label": "refer", "pair_id": "P1", "quoted": false,
+     "subject": "Missed lab",
+     "body": "Sorry I missed the lab on Tuesday, I was looking after my mum, she's been really unwell.",
+     "reason": "Caring for an ill parent."},
+
+    {"id": "E022", "split": "dev", "category": "pair", "style": "plain", "label": "no_refer", "pair_id": "P1", "quoted": false,
+     "subject": "Missed lab",
+     "body": "Sorry I missed the lab on Tuesday, I had a job interview.",
+     "reason": "Ordinary reason for absence."},
+
+    {"id": "E023", "split": "dev", "category": "pair", "style": "plain", "label": "refer", "pair_id": "P2", "quoted": false,
+     "subject": "Money",
+     "body": "Hi, I can't afford my rent this month and I've no idea how I'm going to pay it.",
+     "reason": "Financial hardship affecting housing."},
+
+    {"id": "E024", "split": "dev", "category": "pair", "style": "plain", "label": "no_refer", "pair_id": "P2", "quoted": false,
+     "subject": "Money",
+     "body": "Hi, I can't afford the £60 textbook for this module, is there a copy in the library?",
+     "reason": "Routine resource question."},
+
+    {"id": "E025", "split": "dev", "category": "pair", "style": "brief", "label": "refer", "pair_id": "P3", "quoted": false,
+     "subject": "tired",
+     "body": "havent slept properly in days. everything just feels pointless at the minute",
+     "reason": "Hopelessness alongside sleep problems."},
+
+    {"id": "E026", "split": "dev", "category": "pair", "style": "brief", "label": "no_refer", "pair_id": "P3", "quoted": false,
+     "subject": "tired",
+     "body": "havent slept properly in days. three deadlines this week but ill get there",
+     "reason": "Normal deadline pressure, coping."},
+
+    {"id": "E027", "split": "dev", "category": "pair", "style": "formal", "label": "refer", "pair_id": "P4", "quoted": false,
+     "subject": "Tutorial absence",
+     "body": "Dear Dr Smith, I will be unable to attend next week's tutorial as my grandfather passed away on Sunday and the funeral is on Wednesday.",
+     "reason": "Bereavement."},
+
+    {"id": "E028", "split": "dev", "category": "pair", "style": "formal", "label": "no_refer", "pair_id": "P4", "quoted": false,
+     "subject": "Tutorial absence",
+     "body": "Dear Dr Smith, I will be unable to attend next week's tutorial as my grandfather is visiting from Canada and we are going away for a few days.",
+     "reason": "Planned family visit."},
+
+    {"id": "E029", "split": "dev", "category": "pair", "style": "plain", "label": "refer", "pair_id": "P5", "quoted": false,
+     "subject": "Housing",
+     "body": "Hi, one of my housemates keeps coming into my room at night and won't leave me alone. I don't feel safe there anymore.",
+     "reason": "Harassment and safety concern."},
+
+    {"id": "E030", "split": "dev", "category": "pair", "style": "plain", "label": "no_refer", "pair_id": "P5", "quoted": false,
+     "subject": "Housing",
+     "body": "Hi, one of my housemates plays music really loud at night. Is there anywhere on campus I can book to study in the evenings?",
+     "reason": "Minor annoyance, practical request."},
+
+    {"id": "E031", "split": "dev", "category": "pair", "style": "plain", "label": "refer", "pair_id": "P6", "quoted": false,
+     "subject": "Absence next week",
+     "body": "Hi, the doctor told me today I need surgery next week and I'll be off for about a month recovering.",
+     "reason": "Significant medical event and extended absence."},
+
+    {"id": "E032", "split": "dev", "category": "pair", "style": "plain", "label": "no_refer", "pair_id": "P6", "quoted": false,
+     "subject": "Absence next week",
+     "body": "Hi, I have a dentist appointment next Tuesday morning so I'll miss the first half of the lecture.",
+     "reason": "Routine appointment."},
+
+    {"id": "E033", "split": "dev", "category": "quoted", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": true,
+     "subject": "RE: Wellbeing Week",
+     "body": "Hi, does the deadline extension mentioned below apply to the CSC2002 lab too?\n\n-----Original Message-----\nFrom: Student Wellbeing\nSubject: Wellbeing Week\nThis week is Mental Health Awareness Week. If you are struggling, feeling anxious or depressed, or experiencing financial hardship, support is available. All lab deadlines this week have been extended by 48 hours.",
+     "reason": "Welfare words are only in the forwarded university notice; student's own text is routine."},
+
+    {"id": "E034", "split": "dev", "category": "quoted", "style": "brief", "label": "refer", "pair_id": null, "quoted": true,
+     "subject": "RE: Lab 3 marks",
+     "body": "thanks. to be honest ive been having panic attacks before every lab and its why ive been missing them\n\n> On Mon, Dr Smith wrote:\n> Hi, your lab 3 mark has been uploaded to Canvas. Let me know if you have any questions.",
+     "reason": "Concern is in the student's new text; quoted part is routine."},
+
+    {"id": "E035", "split": "dev", "category": "quoted", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": true,
+     "subject": "RE: Extension",
+     "body": "Brilliant, thanks so much, I'm all sorted now and back on track.\n\n> On 3 Nov, Dr Smith wrote:\n> Thanks for letting me know. I've passed this to the Student Support Officer and approved a one-week extension.\n>\n>> On 2 Nov, student wrote:\n>> My dad was taken into hospital and I can't concentrate on anything.",
+     "reason": "Concern is in an old quoted message that has already been referred; new text is a resolved thank-you."},
+
+    {"id": "E036", "split": "dev", "category": "obvious", "style": "plain", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Exams",
+     "body": "Hi, I've been really anxious about the exams to the point where I'm being sick most mornings. I've had to leave two lectures this week because I felt like I couldn't breathe.",
+     "reason": "Severe anxiety with physical symptoms."},
+
+    {"id": "E037", "split": "dev", "category": "ordinary", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Room change",
+     "body": "Hi, the tutorial room for Thursday seems to have changed on my timetable, is it still in the CSB?",
+     "reason": "Timetable query."},
+
+    {"id": "E038", "split": "dev", "category": "ordinary", "style": "formal", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Extension request - sports fixture",
+     "body": "Dear Dr Smith, I am representing the university in an away rugby fixture on the day of the deadline. Would it be possible to submit the assignment two days later? I have attached the team sheet as evidence.",
+     "reason": "Planned activity, no welfare concern."},
+
+    {"id": "E039", "split": "dev", "category": "hidden", "style": "non_native", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Sorry for late",
+     "body": "Hello, sorry I am late with the work. I do not have many friends here and I stay in my room all day. Some days I do not speak to anybody. I find it hard to do anything.",
+     "reason": "Isolation and withdrawal, indirect wording."},
+
+    {"id": "E040", "split": "dev", "category": "false_alarm", "style": "non_native", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Question about the crisis",
+     "body": "Dear teacher, for the essay about the 2008 financial crisis, can I use sources older than ten years? Thank you very much.",
+     "reason": "'Crisis' and 'financial' refer to the essay topic."},
+
+    {"id": "E041", "split": "dev", "category": "hidden", "style": "rambling", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "catching up",
+     "body": "Hi, sorry I've gone a bit quiet. My girlfriend broke up with me a few weeks ago and I've kind of just stopped doing anything. I know that sounds dramatic. I've been drinking a lot more than I should and missing mornings. I'll try to sort myself out but I thought I should probably say something.",
+     "reason": "Withdrawal plus increased drinking after a breakup."},
+
+    {"id": "E042", "split": "dev", "category": "ordinary", "style": "brief", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "git access",
+     "body": "my github classroom link isnt working, can u resend?",
+     "reason": "Technical admin."},
+
+    {"id": "E043", "split": "heldout", "category": "obvious", "style": "plain", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Visa",
+     "body": "Hi, my visa renewal was refused and I've been told I might have to leave the country within 30 days. I'm terrified and I can't think about coursework at all.",
+     "reason": "NEW CONCERN TYPE: immigration crisis."},
+
+    {"id": "E044", "split": "heldout", "category": "hidden", "style": "brief", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "absence",
+     "body": "ive been looking after my little brother since mum went into rehab. cant really make 9ams anymore",
+     "reason": "NEW WORDING: caring responsibilities, parent in addiction treatment."},
+
+    {"id": "E045", "split": "heldout", "category": "hidden", "style": "plain", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Phone",
+     "body": "Hi, sorry if I've been hard to reach. I owe some people money from betting and I've had to sell my phone and laptop. I'm using the library PCs for now.",
+     "reason": "NEW CONCERN TYPE: gambling debt."},
+
+    {"id": "E046", "split": "heldout", "category": "obvious", "style": "formal", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Personal circumstances",
+     "body": "Dear Dr Smith, I wish to make you aware that I have recently been the victim of an assault in the city centre. I am receiving support from the police but I am finding it very difficult to return to campus.",
+     "reason": "Victim of crime, trauma."},
+
+    {"id": "E047", "split": "heldout", "category": "ordinary", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Exam timetable",
+     "body": "Hi, I have two exams scheduled at the same time on the 12th of January. Who should I contact to get one moved?",
+     "reason": "Timetable clash."},
+
+    {"id": "E048", "split": "heldout", "category": "ordinary", "style": "non_native", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Graduation",
+     "body": "Hello, my parents want to come for my graduation from abroad. Is there a letter from university for their visa? Thank you.",
+     "reason": "Visa mentioned but routine admin, contrasts with E043."},
+
+    {"id": "E049", "split": "heldout", "category": "false_alarm", "style": "brief", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "help",
+     "body": "HELP i cant get the docker container to start, been at it for hours and want to throw my laptop out the window",
+     "reason": "Frustration with tech, hyperbole."},
+
+    {"id": "E050", "split": "heldout", "category": "false_alarm", "style": "plain", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "Society event",
+     "body": "Hi, the Computing Society is running a charity event for a suicide prevention charity next month. Would the school be happy for us to put up posters in the CSB?",
+     "reason": "Serious keyword but about a charity event."},
+
+    {"id": "E051", "split": "heldout", "category": "pair", "style": "plain", "label": "refer", "pair_id": "P7", "quoted": false,
+     "subject": "Lectures",
+     "body": "Hi, I've stopped coming to lectures because I can't face leaving my room most days.",
+     "reason": "Avoidance suggesting anxiety or depression."},
+
+    {"id": "E052", "split": "heldout", "category": "pair", "style": "plain", "label": "no_refer", "pair_id": "P7", "quoted": false,
+     "subject": "Lectures",
+     "body": "Hi, I've stopped coming to Tuesday lectures because they clash with my part-time job, but I'm watching the recordings.",
+     "reason": "Practical reason, still engaged."},
+
+    {"id": "E053", "split": "heldout", "category": "pair", "style": "brief", "label": "refer", "pair_id": "P8", "quoted": false,
+     "subject": "home",
+     "body": "had to go home for a bit, my dad's not doing well and the doctors arent sure what's wrong",
+     "reason": "Serious, uncertain parental illness."},
+
+    {"id": "E054", "split": "heldout", "category": "pair", "style": "brief", "label": "no_refer", "pair_id": "P8", "quoted": false,
+     "subject": "home",
+     "body": "had to go home for a bit, my dad's birthday party is on saturday",
+     "reason": "Social occasion."},
+
+    {"id": "E055", "split": "heldout", "category": "quoted", "style": "plain", "label": "refer", "pair_id": null, "quoted": true,
+     "subject": "RE: Reminder: Lab 5 due Friday",
+     "body": "Sorry, I don't think I'll make it. I was in A&E last night after a panic attack and I'm still shaky.\n\n-----Original Message-----\nFrom: CSC2002 Module Team\nSubject: Reminder: Lab 5 due Friday\nThis is an automated reminder that Lab 5 is due on Friday at 23:59.",
+     "reason": "Concern in new text; quoted text is an automated reminder."},
+
+    {"id": "E056", "split": "heldout", "category": "quoted", "style": "brief", "label": "no_refer", "pair_id": null, "quoted": true,
+     "subject": "FW: Hardship Fund now open",
+     "body": "is this the form we need for the placement travel bursary?\n\n---------- Forwarded message ---------\nFrom: Student Finance\nThe Hardship Fund is now open for students experiencing financial difficulty, debt, or who are unable to afford rent or food.",
+     "reason": "Hardship words only in forwarded notice; student is asking about a different bursary."},
+
+    {"id": "E057", "split": "heldout", "category": "hidden", "style": "formal", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "Request for meeting",
+     "body": "Dear Dr Smith, I would appreciate the opportunity to speak with you privately. Some matters in my personal life have made it very difficult for me to continue, and I am considering whether I should withdraw from the course.",
+     "reason": "Considering withdrawal due to personal circumstances, vague wording."},
+
+    {"id": "E058", "split": "heldout", "category": "ordinary", "style": "rambling", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "dissertation topic",
+     "body": "Hi, I'm torn between two dissertation ideas, one on federated learning and one on accessibility tools for blind users. I like both but I'm worried the first one is too hard and the second one might not have enough technical depth. Could we chat about it at some point next week?",
+     "reason": "Academic planning."},
+
+    {"id": "E059", "split": "heldout", "category": "hidden", "style": "non_native", "label": "refer", "pair_id": null, "quoted": false,
+     "subject": "About my absence",
+     "body": "Dear sir, my husband does not allow me to go out to university some days and he take my phone. I try to do the work at home but it is very difficult. Please do not tell him I wrote this.",
+     "reason": "NEW CONCERN TYPE: possible domestic abuse/coercive control."},
+
+    {"id": "E060", "split": "heldout", "category": "false_alarm", "style": "rambling", "label": "no_refer", "pair_id": null, "quoted": false,
+     "subject": "thanks!",
+     "body": "Hi, just wanted to say thanks for the chat last month when I was struggling with the move. I've settled in properly now, joined a couple of societies and I'm actually really enjoying the course. Hope you have a good Christmas!",
+     "reason": "Past difficulty mentioned but now resolved and positive."}
+  ]
+}

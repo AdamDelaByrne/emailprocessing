@@ -1,0 +1,7 @@
+# Keep `playwright` in sync with the Docker image tag in
+# .github/workflows/ui-tests.yml (mcr.microsoft.com/playwright/python:v<version>-noble).
+playwright==1.65.2
+pytest==9.2.0
+pytest-playwright==0.10.0
+pillow==13.0.0
+pixelmatch==0.4.0

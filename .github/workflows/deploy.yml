@@ -1,0 +1,59 @@
+# Ryan McCone - 40403535
+name: Deploy to Queens server
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Immutable image tag to deploy (normally a full commit SHA)'
+        required: true
+        type: string
+      confirm_production:
+        description: 'Confirm deployment to the university production server'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: university-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirm_production }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+      - name: Validate release tag input
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          if ! printf '%s' "$IMAGE_TAG" | grep -Eq '^[a-f0-9]{40}$'; then
+            echo 'image_tag must be a full 40-character commit SHA.' >&2
+            exit 1
+          fi
+      - name: Deploy approved immutable release
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+        run: |
+          set -eu
+          REPO_LC="$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n' "$GHCR_READ_TOKEN" | ssh -i ~/.ssh/id_ed25519 "$SERVER_USER@$SERVER_HOST" \
+            "read -r token && printf '%s' \"\$token\" | docker login ghcr.io -u '${{ github.repository_owner }}' --password-stdin && IMAGE_TAG='$IMAGE_TAG' IMAGE_PREFIX='ghcr.io/$REPO_LC' bash /opt/email-triage/deploy/deploy.sh"

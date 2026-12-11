@@ -1,0 +1,7 @@
+# Ryan McCone - 40403535
+.env
+.env.*
+__pycache__/
+*.pyc
+msal_cache*
+.venv/

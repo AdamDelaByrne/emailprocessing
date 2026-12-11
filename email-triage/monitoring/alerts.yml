@@ -1,0 +1,36 @@
+#Ryan McCone - 40403535
+# Metric names below are what the ingestor/worker should export.
+# Wire to Alertmanager or Grafana alerting (email) to actually notify someone.
+groups:
+  - name: email-triage
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        labels: {severity: critical}
+
+      - alert: NoEmailsIngested
+        # Heartbeat: catches expired certs, revoked permissions and broken checkpoints.
+        # Route it with a working-hours mute in Alertmanager/Grafana.
+        expr: increase(emails_ingested_total[4h]) == 0
+        for: 5m
+        labels: {severity: warning}
+
+      - alert: EmailsMetricMissing
+        expr: absent(emails_ingested_total)
+        for: 5m
+        labels: {severity: warning}
+
+      - alert: IngestorStalled
+        expr: time() - ingestor_last_successful_poll_timestamp_seconds > 600
+        for: 5m
+        labels: {severity: critical}
+
+      - alert: DeadLetterQueueNotEmpty
+        expr: dead_letter_queue_depth > 0
+        for: 1m
+        labels: {severity: critical}
+
+      - alert: GraphAuthFailing
+        expr: increase(graph_auth_failures_total[15m]) > 0
+        labels: {severity: critical}

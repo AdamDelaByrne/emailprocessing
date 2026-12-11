@@ -1,0 +1,62 @@
+# AI Classifier – Queue API Integration
+
+The AI classifier communicates with the Outlook Email API using HTTP requests.
+
+Note - change URL when deployed in cloud or locally
+
+### 1. Retrieve emails from queue
+
+Send a GET request to:
+
+`http://localhost:8001/queue`
+
+Python implementation:
+
+```python
+import requests
+
+API_URL = "http://localhost:8001"
+
+response = requests.get(f"{API_URL}/queue")
+response.raise_for_status()
+
+emails = response.json()["emails"]
+
+for email in emails:
+    print(email["id"], email["subject"])
+```
+
+### 2. Process emails
+
+Loop through the retrieved emails and pass each one into the AI classification system.
+
+Retain each email's original `id`, as this is needed to acknowledge successful processing.
+
+### 3. Acknowledge processed emails
+
+Once classification has completed successfully, send a POST request to:
+
+`http://localhost:8001/queue/processed`
+
+Python implementation:
+
+```python
+processed_ids = [email["id"] for email in successfully_processed]
+
+response = requests.post(
+    f"{API_URL}/queue/processed",
+    json={"ids": processed_ids}
+)
+
+response.raise_for_status()
+print(response.json())
+```
+
+### Important
+
+- Only acknowledge emails after successful classification.
+- Do not acknowledge emails that failed processing.
+- The API automatically removes acknowledged emails from the pending queue.
+- For local testing, use `localhost:8001`. When deployed, replace `localhost` with the Docker service hostname.
+
+**Workflow:** GET emails → Classify emails → POST processed email IDs.

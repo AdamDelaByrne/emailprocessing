@@ -1,0 +1,58 @@
+name: UI tests (Playwright)
+
+on:
+  push:
+    paths:
+      - student_support_officer_dashboard.html
+      - tests/e2e/**
+      - .github/workflows/ui-tests.yml
+  pull_request:
+    paths:
+      - student_support_officer_dashboard.html
+      - tests/e2e/**
+      - .github/workflows/ui-tests.yml
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: "Regenerate Linux visual baselines (download the 'visual-baselines' artifact and commit it)"
+        type: boolean
+        default: false
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Browsers + system deps preinstalled. Tag MUST match `playwright==` in
+    # tests/e2e/requirements.txt.
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install test dependencies
+        run: pip install -r tests/e2e/requirements.txt
+
+      - name: Run Playwright tests
+        if: ${{ !inputs.update_snapshots }}
+        run: pytest tests/e2e
+
+      - name: Regenerate visual baselines
+        if: ${{ inputs.update_snapshots }}
+        run: pytest tests/e2e -m visual --update-snapshots
+
+      - name: Upload regenerated baselines
+        if: ${{ inputs.update_snapshots }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: tests/e2e/snapshots/linux/
+
+      - name: Upload traces and snapshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            tests/e2e/test-results/
+            tests/e2e/snapshots/*/__diff__/
+          if-no-files-found: ignore

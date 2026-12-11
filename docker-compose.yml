@@ -1,0 +1,237 @@
+# Ryan McCone - 40403535
+name: email-triage
+
+# ---------- shared settings ----------
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"   # rotate so logs never fill the host disk
+    max-file: "5"
+
+x-base: &base
+  restart: unless-stopped
+  logging: *default-logging
+  security_opt: ["no-new-privileges:true"]
+
+# Hardening for our own (stateless) app containers
+x-app: &app
+  <<: *base
+  init: true                 # tini as PID 1: forwards SIGTERM, reaps zombies
+  read_only: true
+  cap_drop: [ALL]
+  tmpfs: [/tmp]
+  stop_grace_period: 60s     # let in-flight jobs finish or be requeued
+
+services:
+  # ---------- persistence ----------
+  postgres:
+    <<: *base
+    image: postgres:16        # TODO: pin by digest once IT mirrors images
+    command: ["postgres", "-c", "log_connections=on", "-c", "log_disconnections=on"]
+    environment:
+      POSTGRES_DB: triage
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password, app_db_password]
+    group_add: ["10001"]  # read local-file secrets via the restricted deployment group
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./email-triage/db/init:/docker-entrypoint-initdb.d:ro   # only runs on an EMPTY pgdata volume
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d triage"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    <<: *base
+    image: redis:7
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --appendfsync everysec --requirepass "$$(cat /run/secrets/redis_password)"
+    secrets: [redis_password]
+    group_add: ["10001"]
+    volumes: [redisdata:/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/redis_password) redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ---------- model ----------
+  classifier:
+    <<: *app
+    build: ./email-triage/classifier
+    image: ${IMAGE_PREFIX:-email-triage}/classifier:${APP_VERSION:-dev}
+    environment:
+      MODEL_VERSION: ${MODEL_VERSION:?set MODEL_VERSION in .env}
+      MODEL_DIR: /models
+    volumes:
+      - ./email-triage/models:/models:ro   # versioned model artifact, read-only
+    networks: [backend]       # internal only: no internet, no published ports
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 4G}
+
+  # ---------- pipeline ----------
+  ingestor:
+    <<: *app
+    build: ./email-triage/Outlook_Email_Scrape
+    image: ${IMAGE_PREFIX:-email-triage}/ingestor:${APP_VERSION:-dev}
+    environment:
+      AUTH_MODE: ${AUTH_MODE:-application}
+      OUTLOOK_CLIENT_ID: ${CLIENT_ID:?set CLIENT_ID in .env}
+      OUTLOOK_TENANT_ID: ${TENANT_ID:?set TENANT_ID in .env}
+      ADVISOR_MAILBOXES: ${ADVISOR_MAILBOXES:?set ADVISOR_MAILBOXES in .env}
+      OUTLOOK_CERTIFICATE_PATH: /run/secrets/graph_key
+      OUTLOOK_CERTIFICATE_THUMBPRINT: ${CERT_THUMBPRINT:?set CERT_THUMBPRINT in .env}
+      SCRAPE_INTERVAL_MINUTES: ${SCRAPE_INTERVAL_MINUTES:-5}
+      ENFORCE_SENDER_DOMAIN_FILTER: ${ENFORCE_SENDER_DOMAIN_FILTER:-true}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:?set ALLOWED_EMAIL_DOMAINS in .env}
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: triage
+      DB_USER: triage_app
+      DB_PASSWORD_FILE: /run/secrets/app_db_password
+      TOKEN_CACHE_FILE: /var/lib/ingestor/msal_token_cache.bin
+      METRICS_PORT: "8000"
+    secrets: [graph_key, app_db_password]
+    volumes:
+      - ingestor_authdata:/var/lib/ingestor
+    networks: [backend, edge]   # outbound access is required for Microsoft Graph
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 512M}
+
+  worker:   # no container_name, so you can run: docker compose up -d --scale worker=2
+    <<: *app
+    build: ./email-triage/worker
+    image: ${IMAGE_PREFIX:-email-triage}/worker:${APP_VERSION:-dev}
+    environment:
+      TENANT_ID: ${TENANT_ID}
+      CLIENT_ID: ${CLIENT_ID}
+      MAILBOX_ADDRESS: ${MAILBOX_ADDRESS}
+      CERT_THUMBPRINT: ${CERT_THUMBPRINT}
+      GRAPH_KEY_FILE: /run/secrets/graph_key
+      SUPPORT_OFFICER_ADDRESS: ${SUPPORT_OFFICER_ADDRESS:?set SUPPORT_OFFICER_ADDRESS in .env}
+      DECISION_THRESHOLD: ${DECISION_THRESHOLD:-0.30}   # tuned for recall
+      MAX_RETRIES: ${MAX_RETRIES:-5}
+      CLASSIFIER_URL: http://classifier:8000
+      DB_HOST: postgres
+      DB_NAME: triage
+      DB_USER: triage_app
+      DB_PASSWORD_FILE: /run/secrets/app_db_password
+      REDIS_HOST: redis
+      REDIS_PASSWORD_FILE: /run/secrets/redis_password
+      METRICS_PORT: "9100"
+    secrets: [graph_key, app_db_password, redis_password]
+    networks: [backend, edge]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      classifier: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:9100/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 1G}
+
+  # ---------- backups ----------
+  backup:
+    <<: *base
+    build: ./email-triage/backup
+    image: ${IMAGE_PREFIX:-email-triage}/backup:${APP_VERSION:-dev}
+    environment:
+      PGHOST: postgres
+      PGDATABASE: triage
+      PGUSER: postgres
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      RETENTION_DAYS: ${RETENTION_DAYS:-14}
+    secrets: [db_password]
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups   # point this at university network storage, NOT the pgdata disk
+    networks: [backend]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "find /backups -name 'triage_*.dump' -mmin -1500 | grep -q ."]
+      interval: 1h
+      timeout: 10s
+      retries: 1
+      start_period: 10m
+
+  # ---------- observability ----------
+  prometheus:
+    <<: *base
+    image: prom/prometheus:v2.53.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=30d
+    volumes:
+      - ./email-triage/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./email-triage/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    networks: [backend]   # not published
+
+  grafana:
+    <<: *base
+    image: grafana/grafana:11.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    secrets: [grafana_admin_password]
+    group_add: ["10001"]
+    volumes: [grafanadata:/var/lib/grafana]
+    ports:
+      - "127.0.0.1:3000:3000"   # localhost only: put a TLS reverse proxy + university SSO/VPN in front
+    networks: [backend, edge]
+    depends_on: [prometheus]
+
+# ---------- networks ----------
+networks:
+  backend:
+    internal: true    # no route to the internet
+  edge: {}            # outbound-capable; only ingestor, worker and grafana join
+
+# ---------- volumes ----------
+volumes:
+  pgdata:
+  redisdata:
+  promdata:
+  grafanadata:
+  ingestor_authdata:
+
+# ---------- secrets (files in ./secrets, never commit) ----------
+secrets:
+  db_password:
+    file: ./email-triage/secrets/db_password.txt
+  app_db_password:
+    file: ./email-triage/secrets/app_db_password.txt
+  redis_password:
+    file: ./email-triage/secrets/redis_password.txt
+  grafana_admin_password:
+    file: ./email-triage/secrets/grafana_admin_password.txt
+  graph_key:
+    file: ./email-triage/secrets/graph_key.pem
